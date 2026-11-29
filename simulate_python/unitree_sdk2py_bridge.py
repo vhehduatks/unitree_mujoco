@@ -419,10 +419,10 @@ class ElasticBand:
         return f
 
     def MujuocoKeyCallback(self, key):
-        glfw = mujoco.glfw.glfw
-        if key == glfw.KEY_7:
+        # mujoco>=3 no longer exposes mujoco.glfw; GLFW digit key codes equal their ASCII codes.
+        if key == ord("7"):
             self.length -= 0.1
-        if key == glfw.KEY_8:
+        if key == ord("8"):
             self.length += 0.1
-        if key == glfw.KEY_9:
+        if key == ord("9"):
             self.enable = not self.enable
