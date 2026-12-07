@@ -1,0 +1,44 @@
+# G1 29-DoF walking policy config for rl_policy_sim.py (format: isaaclab).
+#
+# velocity/v0/exported/policy.onnx and velocity/v0/params/deploy.yaml are copied unchanged from
+# unitreerobotics/unitree_rl_lab deploy/robots/g1_29dof/config/policy/velocity/v0
+# (Apache-2.0, see LICENSE in this folder; task "Unitree-G1-29dof-Velocity").
+#   policy.onnx sha256 610c27e463a8f666aa50a06346678c00b4df3859f10b54bcc1f817c28251406f
+#   deploy.yaml sha256 64b04c0596a7010f39f8ac6e9ec46dc750141063cdcf2d42c83ecc444e57bc63
+# policy.pt is a TorchScript conversion of policy.onnx (tools/onnx_to_torchscript.py; max diff ~1e-5).
+#
+# Everything about the policy itself (joint order map, gains, default pose, observation terms and
+# history, action scale/offset, command ranges, 0.02 s step) is read from deploy.yaml.
+# Paths are relative to this file.
+
+format: isaaclab
+policy_path: "velocity/v0/exported/policy.pt"      # or .../policy.onnx (needs onnxruntime)
+deploy_yaml: "velocity/v0/params/deploy.yaml"
+xml_path: "../../../unitree_robots/g1/scene_29dof.xml"
+
+simulation_dt: 0.002     # physics step; policy period comes from deploy.yaml step_dt (0.02 s)
+
+# Start in the policy's default pose (like IsaacLab resets), hold it with the policy's PD gains for
+# stand_time seconds, then hand over to the policy. Ramping there from the straight-legged initial
+# pose while standing free makes the robot fall forward (the official FixStand ramp is done on a gantry).
+init_default_pose: true
+stand_time: 0.5
+
+# Velocity command [vx m/s, vy m/s, yaw rate rad/s]. Limits are deploy.yaml commands.base_velocity.ranges
+# (vx -0.5..1.0, vy +-0.3, yaw +-0.2), optionally narrowed here. Backward is capped at -0.4: a jump
+# from standing straight to -0.5 m/s fell in MuJoCo, -0.4 was stable (headless tests, 2026-12-07).
+cmd_min: [-0.4, -0.3, -0.2]
+cmd_init: [0.0, 0.0, 0.0]
+cmd_step: [0.1, 0.1, 0.05]
+
+# The policy only leans and does not step while |(vx, vy)| < ~0.25 m/s (headless: vx 0.2, vy 0.2 and
+# yaw-only commands all stay in place; vx 0.3 -> 0.27 m/s). Keys therefore jump 0 <-> +-0.3, and small
+# gamepad stick inputs are scaled up to 0.3. Turning works only while walking.
+min_walk_speed: 0.3
+
+# Arm / gesture layer (upper_body/, like rt/arm_sdk). Headless checks 2026-12-07, standing still:
+# pointing error 0.3-0.9 deg with gravity feed-forward, 8-15 deg without (arm kp is only 40).
+arm_ramp_time: 0.6        # s for the blend weight 0 <-> 1
+arm_max_rate: 2.5         # rad/s joint speed limit for gesture targets
+arm_gravity_comp: true    # add weight * bias torque on the arm joints
+arm_mask_obs: true        # policy sees its own arm motion while overridden (without: it steps/drifts, can fall)

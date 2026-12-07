@@ -1,0 +1,45 @@
+# G1 walking policy config for rl_policy_sim.py.
+# Values are copied from unitreerobotics/unitree_rl_gym deploy/deploy_mujoco/configs/g1.yaml
+# (BSD-3-Clause, Unitree Robotics); motion.pt is that repo's deploy/pre_train/g1/motion.pt
+# (sha256 cf668f75b90d1abf73d2b87612a6e76bccc61ff7e083b63582d3f6aaa3c1759d).
+# Paths are relative to this file.
+
+format: rl_gym
+policy_path: "motion.pt"
+xml_path: "../../../unitree_robots/g1/scene_12dof.xml"
+
+simulation_dt: 0.002        # physics step (500 Hz)
+control_decimation: 10      # policy runs every 10 physics steps = 0.02 s (50 Hz)
+
+# Joints the policy observes and commands, in policy order.
+joint_names: [
+  left_hip_pitch_joint, left_hip_roll_joint, left_hip_yaw_joint,
+  left_knee_joint, left_ankle_pitch_joint, left_ankle_roll_joint,
+  right_hip_pitch_joint, right_hip_roll_joint, right_hip_yaw_joint,
+  right_knee_joint, right_ankle_pitch_joint, right_ankle_roll_joint,
+]
+kps: [100, 100, 100, 150, 40, 40, 100, 100, 100, 150, 40, 40]
+kds: [2, 2, 2, 4, 2, 2, 2, 2, 2, 4, 2, 2]
+default_angles: [-0.1, 0.0, 0.0, 0.3, -0.2, 0.0,
+                 -0.1, 0.0, 0.0, 0.3, -0.2, 0.0]
+
+# PD hold for actuated joints the policy does not control (e.g. arms/waist when
+# --xml points at the 29-DoF model). Unused with the 12-DoF model.
+hold_kp: 60.0
+hold_kd: 1.5
+
+# Observation (47) = ang_vel(3) + gravity(3) + cmd(3) + q(12) + dq(12) + last_action(12) + sin/cos phase(2)
+ang_vel_scale: 0.25
+dof_pos_scale: 1.0
+dof_vel_scale: 0.05
+action_scale: 0.25
+cmd_scale: [2.0, 2.0, 0.25]
+gait_period: 0.8
+num_actions: 12
+num_obs: 47
+
+# Velocity command [vx m/s, vy m/s, yaw rate rad/s]
+cmd_init: [0.0, 0.0, 0.0]
+cmd_min: [-0.6, -0.5, -1.0]
+cmd_max: [1.0, 0.5, 1.0]
+cmd_step: [0.1, 0.1, 0.2]
